@@ -1,262 +1,103 @@
-# 🍽️ Restaurant Review ABSA System
+# Restaurant Review Aspect-Based Sentiment Analysis
 
-> **Aspect-Based Sentiment Analysis** for restaurant reviews — built with DistilBERT, PyTorch, and Flask.
+An end-to-end NLP project that extracts aspects mentioned in restaurant reviews and predicts sentiment for each aspect. The system combines two fine-tuned DistilBERT models with a Flask web application for single-review and batch analysis.
 
----
+## What it does
 
-## 📁 Project Structure
+1. **Aspect extraction:** a token-classification model predicts BIO tags (B-ASP, I-ASP, O) over review text.
+2. **Aspect-aware sentiment:** a sequence-classification model predicts negative, neutral, or positive sentiment for each extracted aspect.
+3. **Inference and reporting:** the Flask application accepts text or CSV/TXT uploads, returns structured results, and provides visual summaries and CSV export.
 
-```
-ABSA_Project/
-│
-├── data/
-│   ├── raw/                        # Original XML restaurant review datasets
-│   │   ├── train.xml
-│   │   └── test.xml
-│   └── processed/                  # Cleaned & structured CSV files
-│       ├── aspect_train.csv
-│       ├── aspect_test.csv
-│       ├── sentiment_train.csv
-│       └── sentiment_test.csv
-│
-├── notebooks/
-│   └── data_prep.ipynb             # Data parsing, cleaning, and EDA
-│
-├── models/
-│   ├── aspect_model/               # Saved HuggingFace TokenClassification model
-│   │   ├── config.json
-│   │   ├── model.safetensors
-│   │   └── tokenizer files...
-│   └── sentiment_model/            # Saved HuggingFace SequenceClassification model
-│       ├── config.json
-│       ├── model.safetensors
-│       └── tokenizer files...
-│
-├── code/
-│   ├── model_aspect.py             # Aspect extraction training script (BIO tagging)
-│   ├── model_sentiment.py          # Sentiment classification training script
-│   └── inference.py                # Core ABSA pipeline (aspect extract + sentiment predict)
-│
-├── app/                            # Flask web application
-│   ├── app.py                      # Flask server — 3 API endpoints
-│   ├── absa.py                     # ← Copy of code/inference.py
-│   └── templates/
-│       └── index.html              # Full UI: single review + batch upload + charts
-│
-├── requirements.txt                # All dependencies
-└── README.md
-```
+Example output:
 
----
+    {
+      "text": "The pizza was delicious but the service was slow.",
+      "results": [
+        {"aspect": "pizza", "sentiment": "positive"},
+        {"aspect": "service", "sentiment": "negative"}
+      ]
+    }
 
-## 🚀 Quick Start
+## Repository layout
 
-### 1. Clone the repo and install dependencies
-```bash
-git clone https://github.com/your-username/ABSA_Project.git
-cd ABSA_Project
-pip install -r requirements.txt
-```
+    app/
+      app.py                 Flask routes and batch-processing interface
+      absa.py                Model loading and inference used by the app
+      templates/index.html   Web interface and Plotly charts
+    code/
+      model_aspect.py        BIO token-classification training
+      model_sentiment.py     Aspect-aware sentiment training
+      inference.py           Inference implementation and examples
+      data_prep.ipynb        Dataset preparation and exploration
+    data/
+      raw/                   Source restaurant-review XML
+      processed/             Train and test CSV files
+    requirements.txt
 
-### 2. Copy the inference pipeline into the app folder
-```bash
-cp code/inference.py app/absa.py
-```
-> Make sure the model paths inside `app/absa.py` still point correctly to your `models/` folder.
+Model checkpoints are generated under models/ during training and are intentionally excluded from Git. The trained model files are required to run inference.
 
-### 3. Run the Flask app
-```bash
-cd app
-python app.py
-```
-Visit → **http://localhost:5000**
+## Setup
 
----
+Use Python 3.10 or newer in a virtual environment.
 
-## 🧠 Pipeline Overview
+    python -m venv .venv
+    # Windows:
+    .venv\Scripts\activate
+    # macOS/Linux:
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
 
-```
-Raw Review Text
-      │
-      ▼
-┌─────────────────────┐
-│  Aspect Extraction  │  DistilBERT Token Classification (BIO tags)
-│  model_aspect.py    │  B-ASP / I-ASP / O
-└────────┬────────────┘
-         │  ["food", "waiter", "table"]
-         ▼
-┌─────────────────────┐
-│ Sentiment Prediction│  DistilBERT Sequence Classification
-│ model_sentiment.py  │  Input: (focused_context, aspect)
-└────────┬────────────┘
-         │  positive / negative / neutral
-         ▼
-   Structured Output
-   [{ aspect: "food", sentiment: "positive" }, ...]
-```
+The processed training files are expected at:
 
----
+- data/processed/train_sentiment.csv
+- data/processed/test_sentiment.csv
 
-## 📊 Model Results
+Each file should include sentence, aspect, and sentiment; the aspect-training data also requires character-offset columns from and to.
 
-### Aspect Extraction (Token Classification)
-| Metric    | Score  |
-|-----------|--------|
-| Precision | 0.3410 |
-| Recall    | 0.8121 |
-| F1 Score  | 0.4803 |
-| Accuracy  | 0.8632 |
+## Train the models
 
-> High recall ensures maximum aspect coverage from reviews.
+Run the training scripts from the repository root. They use repository-relative data and checkpoint paths.
 
-### Sentiment Classification (Sequence Classification)
-| Metric    | Score  |
-|-----------|--------|
-| Accuracy  | 0.7980 |
-| Precision | 0.7340 |
-| Recall    | 0.7206 |
-| F1 Score  | 0.7267 |
+    python code/model_aspect.py
+    python code/model_sentiment.py
 
----
+The scripts save checkpoints to models/aspect_model/ and models/sentiment_model/. Training downloads the distilbert-base-uncased checkpoint and evaluation dependencies on first use.
 
-## 🌐 Flask API Endpoints
+## Run the application
 
-| Method | Endpoint         | Description                              |
-|--------|------------------|------------------------------------------|
-| `GET`  | `/`              | Serves the web UI                        |
-| `POST` | `/analyze/text`  | Analyse a single review text             |
-| `POST` | `/analyze/file`  | Batch analyse a `.csv` or `.txt` file    |
-| `POST` | `/download/csv`  | Download results as a CSV file           |
+After both checkpoints have been created:
 
-### `POST /analyze/text`
-```json
-// Request
-{ "text": "The pizza was amazing but the service was terrible." }
+    python app/app.py
 
-// Response
-{
-  "text": "The pizza was amazing but the service was terrible.",
-  "results": [
-    { "aspect": "pizza",   "sentiment": "positive" },
-    { "aspect": "service", "sentiment": "negative" }
-  ]
-}
-```
+Open http://127.0.0.1:5000. Flask debug mode is off by default; set FLASK_DEBUG=1 only for local development.
 
-### `POST /analyze/file`
-Form fields:
-- `file` — `.csv` or `.txt` upload
-- `has_header` — `"true"` / `"false"` *(CSV only)*
-- `column` — column name or 0-based index *(CSV only, default `"0"`)*
+### Application endpoints
 
-```json
-// Response
-{
-  "records": [
-    { "sentence": "...", "aspect": "food",    "sentiment": "positive" },
-    { "sentence": "...", "aspect": "service", "sentiment": "negative" }
-  ],
-  "aspect_counts":         { "food": 12, "service": 8, ... },
-  "aspect_sentiment_data": { "aspects": [...], "positive": [...], "negative": [...], "neutral": [...] },
-  "total_sentences": 42,
-  "total_aspects":   97
-}
-```
+- GET / - web interface
+- POST /analyze/text - JSON body such as {"text": "The food was excellent."}
+- POST /analyze/file - multipart CSV or TXT upload; CSV options include header handling and review-text column selection
+- POST /download/csv - JSON records from an analysis response
 
----
+## Reported evaluation
 
-## 🖥️ Web UI Features
+The project evaluation recorded:
 
-| Feature | Details |
-|---|---|
-| **Single Review Tab** | Paste any review → get color-coded aspect pills |
-| **Batch File Tab** | Upload `.csv` or `.txt` with drag-and-drop |
-| **CSV Options** | Toggle header row, pick column by name or index, live preview |
-| **Summary Stats** | Sentences, total aspects, positive / negative / neutral counts |
-| **Chart 1** | Aspect frequency bar chart (top 20) |
-| **Chart 2** | Grouped sentiment breakdown per aspect |
-| **Results Table** | Full sentence → aspect → sentiment table |
-| **Download CSV** | Export results as `absa_results.csv` |
+| Task | Metric | Reported result |
+| --- | --- | ---: |
+| Aspect extraction | Recall | 0.8121 |
+| Aspect extraction | F1 | 0.4803 |
+| Sentiment classification | Accuracy | 0.7980 |
+| Sentiment classification | Macro F1 | 0.7267 |
 
----
+These are project-reported values. For a reproducible comparison, record the dataset version, split strategy, random seed, package versions, and model checkpoint alongside the evaluation output. Review-level or restaurant-level splitting is preferable to avoid overlap between closely related examples.
 
-## 💡 Example Predictions
+## Current limitations
 
-```
-Input:  "the food is good but the table is bad"
-Output: food → positive | table → negative
+- Aspect sentiment depends on the quality of the extracted aspect and the training data.
+- The context-selection heuristic is rule-based; implicit sentiment, sarcasm, and complex sentence structure can reduce accuracy.
+- Checkpoints are not committed, so users need to train the models locally before starting the app.
+- The repository's evaluation results should be accompanied by the exact data split and training environment when reused or compared.
 
-Input:  "the waiter was rude but the food was amazing"
-Output: waiter → negative | food → positive
+## Main technologies
 
-Input:  "the pizza was delicious but the drinks were terrible and the staff were friendly"
-Output: pizza → positive | drinks → negative | staff → positive
-```
-
----
-
-## ⚙️ Training Configuration
-
-### Aspect Model
-```python
-epochs         = 10
-learning_rate  = 1e-5
-batch_size     = 8
-weight_decay   = 0.01
-warmup_ratio   = 0.1
-loss           = weighted CrossEntropyLoss  # handles BIO class imbalance
-metric         = seqeval F1
-```
-
-### Sentiment Model
-```python
-epochs         = 5
-learning_rate  = 2e-5
-batch_size     = 16
-weight_decay   = 0.01
-labels         = ["negative", "neutral", "positive"]
-```
-
----
-
-## 🔬 Advanced Testing
-
-Tested on:
-- Mixed sentiments in the same sentence
-- Negation handling (`"not bad"`, `"wasn't good"`)
-- Comparative sentiment (`"better than expected"`)
-- Conflicting clauses
-- Long-range context dependency
-
-**Known limitations:**
-- Sarcasm is still difficult
-- Implicit sentiment is challenging
-- Conflicting sentiment within one aspect span can confuse the model
-
----
-
-## 🔮 Future Improvements
-
-- [ ] Use **DeBERTa** or **RoBERTa** as backbone for better performance
-- [ ] Combine restaurant + laptop ABSA datasets for more training data
-- [ ] Add **confidence scores** per prediction
-- [ ] Integrate real-time web scraping of restaurant reviews
-- [ ] Add filtering and search to the results table UI
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Tools |
-|---|---|
-| Models | DistilBERT, HuggingFace Transformers |
-| Training | PyTorch, Datasets, Evaluate, seqeval |
-| Data | NumPy, Pandas, XML parsing |
-| Web App | Flask, Plotly.js |
-| UI | HTML / CSS / Vanilla JS |
-
----
-
-## 📄 License
-
-MIT
+Python, PyTorch, Hugging Face Transformers, DistilBERT, Datasets, Evaluate, seqeval, pandas, Flask, and Plotly.
