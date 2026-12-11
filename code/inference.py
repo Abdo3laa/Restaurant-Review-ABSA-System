@@ -71,11 +71,11 @@ def extract_aspects(text: str) -> list[str]:
 
 def build_focused_context(text: str, aspect: str) -> str:
     chunks = re.split(
-        r"(?<=[.!?;])\\s+|\\b(?:but|however|although|while|whereas)\\b",
+        r"(?<=[.!?;])\s+|\b(?:but|however|although|while|whereas)\b",
         text,
         flags=re.IGNORECASE,
     )
-    aspect_pattern = re.compile(rf"(?<!\\w){re.escape(aspect)}(?!\\w)", re.IGNORECASE)
+    aspect_pattern = re.compile(rf"(?<!\w){re.escape(aspect)}(?!\w)", re.IGNORECASE)
     selected = [chunk.strip() for chunk in chunks if aspect_pattern.search(chunk)]
     return " ".join(selected) if selected else text
 
