@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pandas as pd
 import numpy as np
 import torch
@@ -16,11 +18,11 @@ import evaluate
 
 # --- 1. Load Data ---
 train_df = pd.read_csv(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\data\processed\train_sentiment.csv"
+    ROOT / "data" / "processed" / "train_sentiment.csv"
 )
 
 test_df = pd.read_csv(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\data\processed\test_sentiment.csv"
+    ROOT / "data" / "processed" / "test_sentiment.csv"
 )
 
 # --- 2. Setup Configuration & Labels ---
@@ -208,9 +210,9 @@ print(f"F1 Score:  {metrics['eval_f1']:.4f}")
 print(f"Accuracy:  {metrics['eval_accuracy']:.4f}")
 
 model.save_pretrained(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\models\aspect_model"
+    str(ROOT / "models" / "aspect_model")
 )
 
 tokenizer.save_pretrained(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\models\aspect_model"
+    str(ROOT / "models" / "aspect_model")
 )
