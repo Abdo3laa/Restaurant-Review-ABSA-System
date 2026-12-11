@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pandas as pd
 import numpy as np
 
@@ -14,11 +16,11 @@ import evaluate
 
 # --- 1. Load Data ---
 train_df = pd.read_csv(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\data\processed\train_sentiment.csv"
+    ROOT / "data" / "processed" / "train_sentiment.csv"
 )
 
 test_df = pd.read_csv(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\data\processed\test_sentiment.csv"
+    ROOT / "data" / "processed" / "test_sentiment.csv"
 )
 
 # --- 2. Setup Configuration & Labels ---
@@ -96,7 +98,7 @@ def compute_metrics(p):
 
 # --- 5. Configure Trainer and Train Model ---
 training_args = TrainingArguments(
-    output_dir=r"C:\Users\Abdo\Desktop\ABSA_Project\models\sentiment_model",
+    output_dir=str(ROOT / "models" / "sentiment_model"),
     learning_rate=1.5e-5,
     per_device_train_batch_size=16,
     per_device_eval_batch_size=16,
@@ -135,9 +137,9 @@ print(f"Recall:    {metrics['eval_recall']:.4f}")
 print(f"F1 Score:  {metrics['eval_f1']:.4f}")
 
 model.save_pretrained(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\models\sentiment_model"
+    str(ROOT / "models" / "sentiment_model")
 )
 
 tokenizer.save_pretrained(
-    r"C:\Users\Abdo\Desktop\ABSA_Project\models\sentiment_model"
+    str(ROOT / "models" / "sentiment_model")
 )
